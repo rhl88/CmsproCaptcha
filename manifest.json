@@ -1,0 +1,197 @@
+{
+    "id": "cmspro.captcha",
+    "name": "验证码",
+    "description": "多功能验证码应用，支持图片字符、算术计算、中文汉字、文字点选、滑块拼图、旋转验证、点击按钮等7种模式",
+    "version": "1.0.1",
+    "icon": "fa fa-shield",
+    "author": "CmsPro",
+    "require": {
+        "php": ">=8.3",
+        "cmspro": ">=5.0.0"
+    },
+    "providers": [
+        "ServiceProvider"
+    ],
+    "install": "Install",
+    "menus": [
+        {
+            "title": "验证码设置",
+            "icon": "fa fa-shield",
+            "path": "/admin/cmspro/captcha",
+            "code": "admin_cmspro_captcha"
+        }
+    ],
+    "config_groups": [
+        {
+            "name": "captcha_settings",
+            "title": "验证码设置",
+            "items": [
+                {
+                    "name": "driver",
+                    "title": "验证码模式",
+                    "type": "select",
+                    "value": "image",
+                    "options": [
+                        {
+                            "label": "图片字符验证码",
+                            "value": "image"
+                        },
+                        {
+                            "label": "算术计算验证码",
+                            "value": "math"
+                        },
+                        {
+                            "label": "中文汉字验证码",
+                            "value": "chinese"
+                        },
+                        {
+                            "label": "文字点选验证码",
+                            "value": "click"
+                        },
+                        {
+                            "label": "滑块拼图验证码",
+                            "value": "slider"
+                        },
+                        {
+                            "label": "旋转验证码",
+                            "value": "rotate"
+                        },
+                        {
+                            "label": "点击按钮验证码",
+                            "value": "click_button"
+                        }
+                    ],
+                    "tips": "选择当前启用的验证码模式"
+                },
+                {
+                    "name": "storage",
+                    "title": "存储方式",
+                    "type": "select",
+                    "value": "session",
+                    "options": [
+                        {
+                            "label": "Session 存储",
+                            "value": "session"
+                        },
+                        {
+                            "label": "Cache/Redis 存储",
+                            "value": "cache"
+                        }
+                    ],
+                    "tips": "验证码数据的存储方式，分布式部署建议选择 Cache"
+                },
+                {
+                    "name": "length",
+                    "title": "字符长度",
+                    "type": "number",
+                    "value": "4",
+                    "tips": "图片字符和中文模式的字符数量，范围2-6"
+                },
+                {
+                    "name": "math_difficulty",
+                    "title": "算术难度",
+                    "type": "select",
+                    "value": "easy",
+                    "options": [
+                        {
+                            "label": "简单（一位数）",
+                            "value": "easy"
+                        },
+                        {
+                            "label": "困难（两位数）",
+                            "value": "hard"
+                        }
+                    ],
+                    "tips": "仅算术模式生效"
+                },
+                {
+                    "name": "expires_in",
+                    "title": "有效期（秒）",
+                    "type": "number",
+                    "value": "300",
+                    "tips": "验证码过期时间，单位秒"
+                },
+                {
+                    "name": "max_attempts",
+                    "title": "最大尝试次数",
+                    "type": "number",
+                    "value": "5",
+                    "tips": "单个验证码最多尝试次数"
+                },
+                {
+                    "name": "noise_level",
+                    "title": "干扰强度",
+                    "type": "select",
+                    "value": "medium",
+                    "options": [
+                        {
+                            "label": "低",
+                            "value": "low"
+                        },
+                        {
+                            "label": "中",
+                            "value": "medium"
+                        },
+                        {
+                            "label": "高",
+                            "value": "high"
+                        }
+                    ],
+                    "tips": "图片干扰程度，仅图片/中文/算术模式生效"
+                },
+                {
+                    "name": "font_size",
+                    "title": "字体大小(px)",
+                    "type": "number",
+                    "value": "20",
+                    "tips": "验证码文字大小，单位像素"
+                },
+                {
+                    "name": "case_sensitive",
+                    "title": "大小写敏感",
+                    "type": "switch",
+                    "value": "0",
+                    "tips": "仅图片字符模式生效，开启后区分大小写"
+                },
+                {
+                    "name": "image_width",
+                    "title": "图片宽度(px)",
+                    "type": "number",
+                    "value": "120",
+                    "tips": "验证码图片宽度"
+                },
+                {
+                    "name": "image_height",
+                    "title": "图片高度(px)",
+                    "type": "number",
+                    "value": "40",
+                    "tips": "验证码图片高度"
+                },
+                {
+                    "name": "slider_image_dir",
+                    "title": "滑块拼图图片目录",
+                    "type": "text",
+                    "value": "",
+                    "tips": "滑块拼图验证码的自定义背景图片目录，默认 public/apps/cmspro.captcha/slider。支持 jpg/png/gif/webp 格式，建议尺寸 ≥280×180px。留空使用程序生成图片"
+                },
+                {
+                    "name": "rotate_image_dir",
+                    "title": "旋转验证图片目录",
+                    "type": "text",
+                    "value": "",
+                    "tips": "旋转验证码的自定义图片目录，默认 public/apps/cmspro.captcha/rotate。支持 jpg/png/gif/webp 格式，建议尺寸 ≥160×160px（正方形更佳）。留空使用程序生成图片"
+                }
+            ]
+        }
+    ],
+    "permissions": [
+        {
+            "code": "cmspro.captcha.manage",
+            "name": "验证码管理"
+        },
+        {
+            "code": "cmspro.captcha.config",
+            "name": "验证码配置"
+        }
+    ]
+}
