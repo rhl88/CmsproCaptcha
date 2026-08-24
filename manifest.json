@@ -193,5 +193,5 @@
             "code": "cmspro.captcha.config",
             "name": "验证码配置"
         }
-    ]
+    ],    "runtime_files": []
 }
