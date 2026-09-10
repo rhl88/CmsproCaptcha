@@ -177,7 +177,8 @@ layui.use(['jquery', 'layer'], function(){
         case 'math':
         case 'chinese':
             var html = '<div style="text-align:center;">';
-            if (data.question) {
+            // 算术验证码图片内已绘制算式，无需重复显示文字
+            if (data.question && currentMode !== 'math') {
                 html += '<div style="font-size:16px;color:#475569;margin-bottom:12px;">' + data.question + '</div>';
             }
             if (data.hint) {
