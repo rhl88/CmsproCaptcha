@@ -221,7 +221,8 @@ layui.use(['jquery', 'layer'], function(){
             '</div>' +
             '<div style="margin-top:10px;color:#64748b;font-size:13px;">' +
             '已点击：<span id="clickCount">0</span> 次 | ' +
-            '<a href="javascript:;" style="color:#2563eb;" onclick="resetClick()">重置</a>' +
+            '<a href="javascript:;" style="color:#2563eb;" onclick="resetClick()">重置</a> | ' +
+            '<a href="javascript:;" style="color:#2563eb;" onclick="refreshCaptcha()">刷新</a>' +
             '</div></div>';
 
         $('#captchaDisplay').html(html);

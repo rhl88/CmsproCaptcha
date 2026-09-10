@@ -2,7 +2,7 @@
     "id": "cmspro.captcha",
     "name": "验证码",
     "description": "多功能验证码应用，支持图片字符、算术计算、中文汉字、文字点选、滑块拼图、旋转验证、点击按钮等7种模式",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "icon": "fa fa-shield",
     "author": "CmsPro",
     "require": {
