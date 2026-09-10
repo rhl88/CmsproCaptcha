@@ -327,12 +327,18 @@ layui.use(['jquery', 'layer'], function(){
 
         var html = '<div class="rotate-area" style="text-align:center;">' +
             '<div style="margin-bottom:12px;color:#64748b;font-size:14px;">' + (data.hint || '') + '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:center;gap:10px;">' +
+            '<button type="button" id="rotateLeft" title="向左旋转" ' +
+            'style="width:36px;height:36px;border:1px solid #e2e8f0;border-radius:50%;background:#f8fafc;color:#2563eb;font-size:18px;line-height:1;cursor:pointer;flex:0 0 auto;">&#8634;</button>' +
             '<div style="position:relative;display:inline-block;">' +
             '<img src="' + data.image + '" id="rotateImg" style="border-radius:8px;border:1px solid #e2e8f0;width:' + (data.size || 160) + 'px;">' +
             '</div>' +
+            '<button type="button" id="rotateRight" title="向右旋转" ' +
+            'style="width:36px;height:36px;border:1px solid #e2e8f0;border-radius:50%;background:#f8fafc;color:#2563eb;font-size:18px;line-height:1;cursor:pointer;flex:0 0 auto;">&#8635;</button>' +
+            '</div>' +
             '<div style="margin-top:16px;color:#475569;">' +
             '当前角度：<span id="rotateValue" style="font-weight:bold;color:#2563eb;">0</span>&deg;' +
-            '&nbsp;&nbsp;<span style="color:#94a3b8;">|&nbsp;提示：按住并左右拖动旋转</span></div>' +
+            '&nbsp;&nbsp;<span style="color:#94a3b8;">|&nbsp;提示：点击按钮微调或按住连续旋转，使十字箭头朝上</span></div>' +
             '</div>';
 
         $('#captchaDisplay').html(html);
@@ -344,27 +350,58 @@ layui.use(['jquery', 'layer'], function(){
 
     function initRotate() {
         var $img = $('#rotateImg');
-        var $wheel = null;
-        var startAngle = 0;
-        var currentRotation = 0;
         var dragging = false;
         var startY = 0;
 
-        $img.on('mousedown', function(e){
+        // 旋转增量统一入口（CSS rotate 正值=顺时针）
+        function apply(delta) {
+            window._rotateAngle += delta;
+            $img.css('transform', 'rotate(' + window._rotateAngle + 'deg)');
+            $('#rotateValue').text(Math.round(((window._rotateAngle % 360) + 360) % 360));
+        }
+
+        // 左右按钮：单击 ±5° 微调，按住 400ms 后每 120ms 连续旋转
+        $('#rotateLeft, #rotateRight').each(function () {
+            var $btn = $(this);
+            var step = $btn.attr('id') === 'rotateLeft' ? -5 : 5;
+            var delayTimer = null, repeatTimer = null;
+
+            function stopRepeat() {
+                if (delayTimer) { clearTimeout(delayTimer); delayTimer = null; }
+                if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+            }
+
+            $btn.on('mousedown touchstart', function (e) {
+                e.preventDefault();
+                apply(step);
+                stopRepeat();
+                delayTimer = setTimeout(function () {
+                    repeatTimer = setInterval(function () { apply(step); }, 120);
+                }, 400);
+            });
+            ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(function (ev) {
+                $btn.on(ev, stopRepeat);
+            });
+        });
+
+        // 图片上下拖动同样可旋转
+        $img.on('mousedown touchstart', function (e) {
             dragging = true;
-            startY = e.pageY;
+            var oe = e.originalEvent;
+            startY = (typeof e.pageY === 'number' && e.pageY) ? e.pageY
+                : (oe.touches && oe.touches[0] ? oe.touches[0].pageY : 0);
             e.preventDefault();
         });
 
-        $(document).on('mousemove.rotateDemo', function(e){
+        $(document).on('mousemove.rotateDemo touchmove.rotateDemo', function (e) {
             if (!dragging) return;
-            var delta = (e.pageY - startY) * 1.5;
-            currentRotation += delta;
-            $img.css('transform', 'rotate(' + currentRotation + 'deg)');
-            $('#rotateValue').text(Math.round(currentRotation % 360));
-            window._rotateAngle = currentRotation;
-            startY = e.pageY;
-        }).on('mouseup.rotateDemo', function(){
+            var oe = e.originalEvent;
+            var y = (typeof e.pageY === 'number' && e.pageY) ? e.pageY
+                : (oe.touches && oe.touches[0] ? oe.touches[0].pageY : null);
+            if (y === null) return;
+            apply((y - startY) * 1.5);
+            startY = y;
+        }).on('mouseup.rotateDemo touchend.rotateDemo touchcancel.rotateDemo', function () {
             dragging = false;
         });
     }

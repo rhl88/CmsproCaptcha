@@ -21,6 +21,9 @@ class RotateDriver implements CaptchaDriverInterface
         // 创建原始正方向的图片
         $sourceImage = $this->createSourceImage($config);
 
+        // 叠加十字箭头标记（指向正上方 = 正确方向），随图片一起旋转
+        $this->drawCrossArrow($sourceImage, imagesx($sourceImage));
+
         // 旋转图片（第3个参数为空白区域填充色，设为白色）
         $whiteBg = imagecolorallocate($sourceImage, 255, 255, 255);
         $rotated = imagerotate($sourceImage, $angle, $whiteBg);
@@ -48,7 +51,7 @@ class RotateDriver implements CaptchaDriverInterface
             answer: $angle,
             renderData: [
                 'image' => 'data:image/png;base64,' . base64_encode($imageData),
-                'hint' => '请旋转图片至正确方向',
+                'hint' => '请旋转图片使十字箭头朝上',
                 'size' => $this->size,
             ],
             ttl: (int) ($config['expires_in'] ?? 300),
@@ -94,6 +97,57 @@ class RotateDriver implements CaptchaDriverInterface
         return $data->renderData;
     }
 
+    /**
+     * 在原图中心绘制十字箭头标记（指向正上方 = 正确方向）
+     *
+     * 白色描边 + 红色主体 + 半透明圆形底衬，保证在任意背景图片上均可辨认；
+     * 标记随图片一起旋转，用户将箭头转回朝上即完成验证。
+     */
+    private function drawCrossArrow(\GdImage $image, int $size): void
+    {
+        $cx = (int) ($size / 2);
+        $cy = (int) ($size / 2);
+
+        // 开启 alpha 混合以支持半透明底衬
+        imagealphablending($image, true);
+
+        // 半透明白色圆形底衬（提升复杂背景上的辨识度）
+        $halo = imagecolorallocatealpha($image, 255, 255, 255, 55);
+        imagefilledellipse($image, $cx, $cy, (int) ($size * 0.62), (int) ($size * 0.62), $halo);
+
+        $white = imagecolorallocate($image, 255, 255, 255);
+        $red = imagecolorallocate($image, 220, 38, 38);
+
+        // 十字线段（横线 + 竖线，竖线向上延伸至箭头）
+        $lines = [
+            [$cx, $cy + 26, $cx, $cy - 26],      // 竖线
+            [$cx - 16, $cy, $cx + 16, $cy],      // 横线
+        ];
+
+        // 箭头三角（顶点朝上）
+        $arrowHead = [
+            $cx, $cy - 38,
+            $cx - 12, $cy - 22,
+            $cx + 12, $cy - 22,
+        ];
+
+        // 先画粗白色描边层
+        imagesetthickness($image, 7);
+        foreach ($lines as [$x1, $y1, $x2, $y2]) {
+            imageline($image, $x1, $y1, $x2, $y2, $white);
+        }
+        imagefilledpolygon($image, $arrowHead, $white);
+
+        // 再画细红色主体层
+        imagesetthickness($image, 3);
+        foreach ($lines as [$x1, $y1, $x2, $y2]) {
+            imageline($image, $x1, $y1, $x2, $y2, $red);
+        }
+        imagefilledpolygon($image, $arrowHead, $red);
+
+        imagesetthickness($image, 1);
+    }
+
     private function createSourceImage(array $config): \GdImage
     {
         // 优先从自定义图片目录随机选取
@@ -125,7 +179,7 @@ class RotateDriver implements CaptchaDriverInterface
             $centerX - (int) ($size * 0.15), $centerY + 5,
             $centerX + (int) ($size * 0.15), $centerY + 5,
         ];
-        imagefilledpolygon($image, $points, 3, $darkColor);
+        imagefilledpolygon($image, $points, $darkColor);
 
         // 中心圆点
         imagefilledellipse($image, $centerX, $centerY + 10, 12, 12, $darkColor);

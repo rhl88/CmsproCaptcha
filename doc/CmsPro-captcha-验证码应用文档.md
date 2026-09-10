@@ -681,7 +681,7 @@ refreshSlider();
 
 #### 原理说明
 
-生成一个带有方向性图案（箭头指针）的图片，随机旋转一定角度（-180° ~ 180°）。用户需拖动旋转图片使指针朝上。后端通过角度匹配（容差 ±8°）判断正误。
+生成一张随机旋转一定角度（-180° ~ 180°）的图片，图片中心叠加**红色十字箭头标记**（白色描边 + 半透明圆形底衬，指向正上方 = 正确方向，随图片一起旋转，程序图案与自定义图片均会叠加）。用户通过拖动或两侧左旋/右旋按钮将图片转回十字箭头朝上即可，后端通过角度匹配（容差 ±8°）判断正误。
 
 #### 关键参数
 
@@ -697,7 +697,7 @@ refreshSlider();
         "key": "captcha_rotate_xxxx...",
         "type": "rotate",
         "image": "data:image/png;base64,...",
-        "hint": "请旋转图片至正确方向",
+        "hint": "请旋转图片使十字箭头朝上",
         "size": 160,
         "expires_in": 300
     }
@@ -708,7 +708,7 @@ refreshSlider();
 
 ```html
 <div class="captcha-rotate">
-    <p style="color:#666;margin-bottom:8px">拖动旋转图片，使指针朝上 ↑</p>
+    <p style="color:#666;margin-bottom:8px">点击左右按钮或拖动旋转图片，使十字箭头朝上 ↑</p>
     <div id="rotate-container" style="width:160px;height:160px;margin:0 auto;overflow:hidden;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1)">
         <img id="rotate-img" src="" style="width:100%;height:100%;transition:transform 0.05s linear" />
     </div>
