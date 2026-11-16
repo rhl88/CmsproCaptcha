@@ -101,13 +101,28 @@ class CaptchaService
         // 获取驱动进行校验
         try {
             $driver = $this->resolveDriver($stored['type']);
-            $result = $driver->verify($answer, $stored['answer']);
+
+            // 大小写归一：图片字符验证码在「不区分大小写」时，生成阶段已把答案存为小写，
+            // 用户输入需同步转为小写再比较，否则小写输入会被判为失败。
+            // 归一逻辑集中在此处，避免各驱动重复实现且易漏读配置。
+            $normalizedAnswer = $answer;
+            $normalizedStored = $stored['answer'];
+            if ($this->shouldNormalizeCase($stored['type'], $config) && is_string($answer)) {
+                $normalizedAnswer = mb_strtolower(trim($answer));
+                $normalizedStored = mb_strtolower((string) $stored['answer']);
+            }
+
+            $result = $driver->verify($normalizedAnswer, $normalizedStored);
 
             Log::info('验证码校验结果', [
                 'type' => $stored['type'],
                 'result' => $result ? 'pass' : 'fail',
                 'input' => is_string($answer) ? $answer : json_encode($answer),
                 'expected' => is_string($stored['answer']) ? $stored['answer'] : json_encode($stored['answer']),
+                // 归一化后实际参与比较的值，便于排查大小写相关失败
+                'compared_input' => is_string($normalizedAnswer) ? $normalizedAnswer : json_encode($normalizedAnswer),
+                'compared_expected' => is_string($normalizedStored) ? $normalizedStored : json_encode($normalizedStored),
+                'case_sensitive' => (bool) ($config['case_sensitive'] ?? false),
             ]);
 
             if ($result) {
@@ -143,6 +158,17 @@ class CaptchaService
             'slider_image_dir' => ConfigItem::where('code', $prefix . 'slider_image_dir')->value('value') ?: public_path('apps/cmspro.captcha/slider'),
             'rotate_image_dir' => ConfigItem::where('code', $prefix . 'rotate_image_dir')->value('value') ?: public_path('apps/cmspro.captcha/rotate'),
         ];
+    }
+
+    /**
+     * 判断当前校验是否应做大小写归一。
+     *
+     * 仅图片字符验证码存在大小写概念，其余模式（算术/中文/点选/滑块/旋转/按钮）
+     * 不受「大小写敏感」配置影响，无需归一。
+     */
+    private function shouldNormalizeCase(string $type, array $config): bool
+    {
+        return $type === 'image' && !(bool) ($config['case_sensitive'] ?? false);
     }
 
     private function resolveDriver(string $driverType): CaptchaDriverInterface

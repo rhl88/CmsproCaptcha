@@ -20,11 +20,14 @@ class ImageDriver implements CaptchaDriverInterface
         $height = max((int) ($config['image_height'] ?? 40), 30);
         $fontSize = max((int) ($config['font_size'] ?? 20), 12);
         $noiseLevel = $config['noise_level'] ?? 'medium';
-        $caseSensitive = (bool) ($config['case_sensitive'] ?? false);
 
         // 生成随机字符
         $chars = $this->generateChars($length);
-        $answer = $caseSensitive ? $chars : strtolower($chars);
+
+        // 存储答案始终与图片实际绘制的字符一致，
+        // 大小写差异统一在校验阶段（CaptchaService）按 case_sensitive 归一处理，
+        // 避免「图上大写、库里小写」导致日志排查与显示对不上。
+        $answer = $chars;
 
         // 生成唯一标识
         $key = 'captcha_img_' . bin2hex(random_bytes(8));
@@ -62,13 +65,23 @@ class ImageDriver implements CaptchaDriverInterface
         );
     }
 
+    /**
+     * 校验用户答案。
+     *
+     * 大小写归一由 CaptchaService 依据 case_sensitive 配置在调用前完成：
+     * - 不区分大小写（case_sensitive=0）：服务层把用户输入与存储答案统一转小写后比较；
+     * - 区分大小写（case_sensitive=1）：两者均不做转换，严格比较。
+     *
+     * 生成阶段存储的答案始终与图片绘制的字符一致，故此处的比较基准是「图上所见字符」。
+     * 驱动内不再自行转小写，避免无视 case_sensitive 配置导致开关失效。
+     */
     public function verify(mixed $answer, mixed $storedData): bool
     {
         if (!is_string($answer) || !is_string($storedData)) {
             return false;
         }
 
-        return strtolower(trim($answer)) === strtolower($storedData);
+        return trim($answer) === trim($storedData);
     }
 
     public function render(CaptchaData $data): array

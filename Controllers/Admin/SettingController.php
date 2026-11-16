@@ -69,13 +69,35 @@ class SettingController extends Controller
         ]);
 
         $prefix = 'app_cmspro_captcha_';
+
+        // 开关型字段：Layui 的 checkbox 在未勾选时不会提交该字段，
+        // 若统一按「空值跳过」处理，用户关闭开关后数据库仍保留原值 '1'，开关实际失效。
+        // 因此对 case_sensitive 显式以「是否提交」判定布尔值，未提交即视为关闭并写入 '0'。
+        $switches = ['case_sensitive'];
+        $switchValues = [];
+        foreach ($switches as $field) {
+            $switchValues[$field] = $request->boolean($field) ? '1' : '0';
+        }
+
         foreach ($validated as $key => $value) {
+            // 开关型字段由上面的布尔判定接管，跳过原始的字符串值
+            if (in_array($key, $switches, true)) {
+                continue;
+            }
+
             if ($value !== null && $value !== '') {
                 ConfigItem::updateOrCreate(
                     ['code' => $prefix . $key],
                     ['value' => (string) $value]
                 );
             }
+        }
+
+        foreach ($switchValues as $key => $value) {
+            ConfigItem::updateOrCreate(
+                ['code' => $prefix . $key],
+                ['value' => $value]
+            );
         }
 
         return response()->json(ApiResponse::success(null, '配置保存成功'));
